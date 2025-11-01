@@ -1,0 +1,61 @@
+﻿@page "/"
+@using BlazorDbzApiPersonaExtra.models
+@inject IHttpClientFactory ClientFactory
+
+<h3>Personagens de Dragon Ball</h3>
+
+<div class="mb-3">
+    <label>Digite o ID de um personagem e pressione Enter para buscar:</label>
+    <input @bind="characterId" @bind:event="oninput" class="form-control" placeholder="Ex: 1" />
+    <button class="btn btn-primary mt-2" @onclick="BuscarPersonagem">Buscar</button>
+</div>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+else if (character != null)
+{
+    <div class="card p-3">
+        <h4>@character.Name</h4>
+        <img src="@character.Image" alt="@character.Name" class="img-fluid" style="max-width: 300px;" />
+        <p><strong>Raça:</strong> @character.Race</p>
+    </div>
+}
+
+@code {
+    private string? characterId;
+    private Character? character;
+    private string? errorMessage;
+
+    private async Task BuscarPersonagem()
+    {
+        errorMessage = null;
+        character = null;
+
+        if (string.IsNullOrWhiteSpace(characterId))
+        {
+            errorMessage = "Por favor, insira um ID válido.";
+            return;
+        }
+
+        try
+        {
+            var client = ClientFactory.CreateClient("DragonBallAPI");
+
+            character = await client.GetFromJsonAsync<Character>($"characters/{characterId}");
+
+            if (character == null)
+            {
+                errorMessage = "Personagem não encontrado ou ID inválido.";
+                return;
+            }
+
+            
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erro ao buscar dados: {ex.Message}";
+        }
+    }
+}
